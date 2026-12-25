@@ -34,9 +34,26 @@ sudo /sbin/pfctl -a com.apple/000.testmac -f "$state/vnc.pf"
 # Keep the PF enable reference until this disposable VM is discarded.
 sudo /sbin/pfctl -E > "$state/pf-enable.log" 2>&1
 
-# A password for the existing disposable desktop account, not a persistent Mac.
-desktop_user=$(id -un)
-sudo /usr/bin/dscl . -passwd "/Users/$desktop_user" "$MACOS_PASSWORD" >/dev/null
+# The hosted runner's Secure Token account cannot necessarily have its password
+# reset by root without the old password. Create a separate standard account;
+# it only lives for this disposable VM and does not need a Secure Token.
+desktop_user=testmac
+if /usr/bin/id "$desktop_user" >/dev/null 2>&1; then
+  echo '::error::The testmac account already exists; refusing to alter it.' >&2
+  exit 1
+fi
+# sysadminctl diagnostics can include account details; never forward its output
+# while handling credentials. Verify authentication, since exit status alone
+# is not sufficient for all versions of sysadminctl.
+if ! sudo /usr/sbin/sysadminctl -addUser "$desktop_user" -fullName 'macOS test desktop' \
+    -shell /bin/zsh -password "$MACOS_PASSWORD" >/dev/null 2>&1; then
+  echo '::error::Could not create the temporary testmac desktop account.' >&2
+  exit 1
+fi
+if ! sudo /usr/bin/dscl . -authonly "$desktop_user" "$MACOS_PASSWORD" >/dev/null 2>&1; then
+  echo '::error::The temporary testmac account did not pass password verification.' >&2
+  exit 1
+fi
 printf '%s\n' "$desktop_user" > "$state/username"
 
 # GitHub images pre-grant the runner Full Disk Access, but modern macOS also

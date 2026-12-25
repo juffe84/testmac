@@ -13,7 +13,7 @@ Työpöytä on tilapäinen: 30, 60, 120 tai 240 minuuttia. GitHub poistaa koneen
 
 1. Käytä samaa tailnetiä Linux-koneellasi ja Mac-runnerilla.
 2. Yhdistä oman tailnet-policytiedostosi asetuksiin `docs/tailnet-policy.hujson`-esimerkin `tagOwners` ja `grants`. Korvaa sähköpostiosoite omallasi. Esimerkki sallii oman käyttäjäsi yhteyden tagiin `tag:testmac`, porttiin 15900. Aiemmat laajemmat säännöt jäävät voimaan; tarkista ne erikseen.
-3. Luo Tailscalen hallinnassa OAuth client. Anna **Auth Keys: Write** -oikeus, rajattuna tagiin **`tag:testmac`**. Tähän ei tarvita koko tailnetin hallintaoikeuksia. Kirjaa Client ID ja Client Secret turvallisesti.
+3. Luo Tailscalen hallinnassa **Settings → Trust credentials → Credential → OAuth**. Anna **Keys → Auth Keys: Write** -oikeus, rajattuna tagiin **`tag:testmac`**. Tähän ei tarvita koko tailnetin hallintaoikeuksia. Kirjaa Client ID ja Client Secret turvallisesti.
 4. Jos tailnet käyttää hyväksyntää tai Tailnet Lockia, tee runnerin hyväksyntä/tagien ja avainten asetukset Tailscalen oman ohjeen mukaisesti. Tämä workflow käyttää OAuth-polkuja, ei esiallekirjoitettua Tailnet Lock -avainta.
 
 Ohje: https://tailscale.com/docs/integrations/github/github-action
@@ -72,7 +72,7 @@ Lopeta **Cancel workflow** -painikkeella tai anna ajan kulua loppuun. Workflow e
 
 - VNC:n natiivi portti 5900 suljetaan fyysisiltä verkkoliitännöiltä PF-säännöllä ennen palvelun avaamista. Tailscale Serve välittää vain tailnetin portin 15900 loopbackiin. **Funnelia tai julkista tunnelia ei käytetä.**
 - Tailscalen virallinen action käyttää ephemeral-solmua ja kirjautuu ulos jälkikäsittelyssä. Mac poistuu joka tapauksessa GitHub-hosted-runnerin elinkaaren lopuksi.
-- Tämä muuttaa tilapäisen `runner`-käyttäjän salasanan ja Applen ruudunjakoagenttien rajattuja TCC-oikeuksia. Skripti kieltäytyy ajosta muualla kuin GitHub-hosted-macOS-koneessa. Se ei poista TCC:tä tai SIP:iä käytöstä.
+- Tämä luo tilapäisen tavallisen `testmac`-käyttäjän ja muuttaa Applen ruudunjakoagenttien rajattuja TCC-oikeuksia. Tilin salasana tarkistetaan ennen ruudunjaon avaamista. GitHubin `runner`-tilin salasanaa ei vaihdeta. Skripti kieltäytyy ajosta muualla kuin GitHub-hosted-macOS-koneessa. Se ei poista TCC:tä tai SIP:iä käytöstä.
 - Apple ei tue nyky-macOS:n täyttä ruudunjaon käyttöönottoa pelkällä `kickstart`-komennolla. `configure-tcc.py` käyttää GitHubin CI-kuvan olemassa olevaa Full Disk Access -oikeutta ja TCC-tietokannan sisäistä rakennetta. Tämä on **CI-kuvasta riippuva toteutus**, ei Applen MDM-käyttöönoton korvike hallituissa tuotanto-Maceissa. Rakenne tarkistetaan, ja tuntematon tietokantarakenne pysäyttää asennuksen.
 - Käytä vain lyhyeen, omaan ohjelmistojen/yhteensopivuuden testaukseen. Älä säilytä Macissa tuotannon tunnuksia. Työpöydän käyttö ei tarvitse GitHub-tokenin kirjoitusoikeuksia; checkout ei tallenna Git-tunnuksia.
 

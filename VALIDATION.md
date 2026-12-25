@@ -10,3 +10,12 @@
 - A real macOS Actions job, native Apple TCC/Screen Sharing behavior, PF rule activation and a Linux-to-Mac VNC connection have NOT been exercised yet. They require the four configured Secrets and a first manual session.
 
 The TCC setup intentionally uses internal macOS database fields. Apple and GitHub image changes may require maintenance. A successful RFB greeting proves the VNC listener, not a fully functioning GUI/control session.
+
+## First macOS run feedback
+
+The first reported native setup run reached PF setup, then failed at resetting
+the existing runner password with `eDSAuthFailed`. Setup now creates a separate
+standard `testmac` account and verifies its password with `dscl -authonly` before
+enabling screen sharing. This revised account setup still needs a macOS run.
+The `pfctl -f` and ALTQ messages in the reported log were not the terminating
+error; the failed password reset exited with code 10.
