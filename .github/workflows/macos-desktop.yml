@@ -1,0 +1,70 @@
+name: macOS desktop over Tailscale
+run-name: macOS desktop · ${{ inputs.minutes }} min · @${{ github.actor }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Desktop session length (minutes, after setup)
+        type: choice
+        options: ['30', '60', '120', '240']
+        default: '60'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testmac-desktop
+  cancel-in-progress: false
+
+jobs:
+  desktop:
+    runs-on: macos-15
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Validate configuration
+        env:
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+          MACOS_PASSWORD: ${{ secrets.MACOS_PASSWORD }}
+          VNC_PASSWORD: ${{ secrets.VNC_PASSWORD }}
+          SESSION_MINUTES: ${{ inputs.minutes }}
+        run: python3 scripts/validate_config.py
+
+      - name: Join private Tailscale network
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:testmac
+          hostname: testmac-${{ github.run_id }}-${{ github.run_attempt }}
+          version: '1.104.4'
+          args: --accept-dns=false
+          tailscaled-args: --tun=userspace-networking
+
+      - name: Start graphical desktop
+        env:
+          MACOS_PASSWORD: ${{ secrets.MACOS_PASSWORD }}
+          VNC_PASSWORD: ${{ secrets.VNC_PASSWORD }}
+        run: bash scripts/start-desktop.sh
+
+      - name: Publish connection information
+        run: bash scripts/connection-info.sh
+
+      - name: Interactive test session
+        env:
+          SESSION_MINUTES: ${{ inputs.minutes }}
+        run: python3 scripts/session.py
+
+      - name: Close desktop and private forwarding
+        if: always()
+        run: bash scripts/stop-desktop.sh

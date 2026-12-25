@@ -1,0 +1,15 @@
+// MERGE these entries into your existing tailnet policy; do not replace it.
+// Replace you@example.com with your actual Tailscale user identity.
+// Existing broader grants/ACLs still apply: this is not a deny rule.
+{
+  "tagOwners": {
+    "tag:testmac": ["autogroup:admin"],
+  },
+  "grants": [
+    {
+      "src": ["you@example.com"],
+      "dst": ["tag:testmac"],
+      "ip": ["tcp:15900"],
+    },
+  ],
+}
