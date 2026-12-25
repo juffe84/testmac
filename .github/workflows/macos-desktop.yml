@@ -40,6 +40,11 @@ jobs:
           SESSION_MINUTES: ${{ inputs.minutes }}
         run: python3 scripts/validate_config.py
 
+      - name: Save runner DNS configuration
+        run: |
+          /usr/sbin/networksetup -getdnsservers Ethernet > "$RUNNER_TEMP/testmac-dns.txt"
+          /usr/sbin/networksetup -getsearchdomains Ethernet > "$RUNNER_TEMP/testmac-search.txt"
+
       - name: Join private Tailscale network
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
@@ -50,6 +55,26 @@ jobs:
           version: '1.104.4'
           args: --accept-dns=false
           tailscaled-args: --tun=userspace-networking
+
+      # The pinned action sets MagicDNS even with accept-dns=false. In userspace
+      # mode 100.100.100.100 is not a host route, so restore the original resolver.
+      - name: Restore runner DNS configuration
+        run: |
+          python3 - <<'PYTHON'
+          import os
+          import pathlib
+          import subprocess
+          saved = pathlib.Path(os.environ['RUNNER_TEMP'], 'testmac-dns.txt').read_text().splitlines()
+          servers = ['Empty'] if any("There aren't any DNS Servers" in line for line in saved) else saved
+          if not servers:
+              raise SystemExit('Saved DNS configuration is empty')
+          subprocess.run(['sudo', '/usr/sbin/networksetup', '-setdnsservers', 'Ethernet', *servers], check=True)
+          saved_search = pathlib.Path(os.environ['RUNNER_TEMP'], 'testmac-search.txt').read_text().splitlines()
+          domains = ['Empty'] if any("There aren't any Search Domains" in line for line in saved_search) else saved_search
+          if not domains:
+              raise SystemExit('Saved search domain configuration is empty')
+          subprocess.run(['sudo', '/usr/sbin/networksetup', '-setsearchdomains', 'Ethernet', *domains], check=True)
+          PYTHON
 
       - name: Start graphical desktop
         env:
