@@ -7,7 +7,7 @@
 - GitHub Actions validation also passed: https://github.com/juffe84/testmac/actions/runs/51801355244.
 - The pinned Tailscale action source was checked for userspace daemon arguments; the workflow restores the original DNS servers after its automatic macOS MagicDNS configuration.
 - No real GitHub secret was used in these local tests.
-- A real macOS Actions job, native Apple TCC/Screen Sharing behavior, PF rule activation and a Linux-to-Mac VNC connection have NOT been exercised yet. They require the four configured Secrets and a first manual session.
+- The user has now run a real macOS job, connected over private VNC and shown a working macOS desktop with a running `testmac` session. Input also reached Terminal (`whoami` returned `testmac`). This confirms the tested runner/session, not every future image or client.
 
 The TCC setup intentionally uses internal macOS database fields. Apple and GitHub image changes may require maintenance. A successful RFB greeting proves the VNC listener, not a fully functioning GUI/control session.
 
@@ -15,7 +15,15 @@ The TCC setup intentionally uses internal macOS database fields. Apple and GitHu
 
 The first reported native setup run reached PF setup, then failed at resetting
 the existing runner password with `eDSAuthFailed`. Setup now creates a separate
-standard `testmac` account and verifies its password with `dscl -authonly` before
-enabling screen sharing. This revised account setup still needs a macOS run.
+`testmac` account and verifies its password with `dscl -authonly` before
+enabling screen sharing. The user confirmed this account works on macOS.
 The `pfctl -f` and ALTQ messages in the reported log were not the terminating
 error; the failed password reset exited with code 10.
+
+## Interactive application approvals
+
+The working standard account could not authenticate the administrator prompt
+for opening the user's unsigned test application. New sessions now create
+`testmac` with `sysadminctl -admin` and check its admin group membership before
+publishing connection information. This revision needs a fresh macOS session
+to verify the application approval dialog; existing running VMs are unchanged.

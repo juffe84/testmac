@@ -35,8 +35,9 @@ sudo /sbin/pfctl -a com.apple/000.testmac -f "$state/vnc.pf"
 sudo /sbin/pfctl -E > "$state/pf-enable.log" 2>&1
 
 # The hosted runner's Secure Token account cannot necessarily have its password
-# reset by root without the old password. Create a separate standard account;
-# it only lives for this disposable VM and does not need a Secure Token.
+# reset by root without the old password. Create a separate administrator for
+# interactive application testing, including per-app Gatekeeper approvals.
+# It only lives for this disposable VM and does not need a Secure Token.
 desktop_user=testmac
 if /usr/bin/id "$desktop_user" >/dev/null 2>&1; then
   echo '::error::The testmac account already exists; refusing to alter it.' >&2
@@ -46,12 +47,16 @@ fi
 # while handling credentials. Verify authentication, since exit status alone
 # is not sufficient for all versions of sysadminctl.
 if ! sudo /usr/sbin/sysadminctl -addUser "$desktop_user" -fullName 'macOS test desktop' \
-    -shell /bin/zsh -password "$MACOS_PASSWORD" >/dev/null 2>&1; then
+    -shell /bin/zsh -password "$MACOS_PASSWORD" -admin >/dev/null 2>&1; then
   echo '::error::Could not create the temporary testmac desktop account.' >&2
   exit 1
 fi
 if ! sudo /usr/bin/dscl . -authonly "$desktop_user" "$MACOS_PASSWORD" >/dev/null 2>&1; then
   echo '::error::The temporary testmac account did not pass password verification.' >&2
+  exit 1
+fi
+if ! /usr/sbin/dseditgroup -o checkmember -m "$desktop_user" admin >/dev/null 2>&1; then
+  echo '::error::The temporary testmac account is not an administrator.' >&2
   exit 1
 fi
 printf '%s\n' "$desktop_user" > "$state/username"
